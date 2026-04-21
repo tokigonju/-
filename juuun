@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>포트폴리오 시뮬레이터</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2234;
+    --border: #1e2d45;
+    --accent: #3b82f6;
+    --accent2: #10b981;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --up: #10b981;
+    --down: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 16px 120px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    padding: 24px 0 16px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .header p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Summary Card */
+  .summary-card {
+    background: linear-gradient(135deg, #1e3a5f 0%, #1a2234 100%);
+    border: 1px solid #2a4a7f;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .summary-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .summary-total {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -1px;
+    margin-bottom: 12px;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  .summary-item {
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .summary-item .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .summary-item .lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Section Title */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 20px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Stock Card */
+  .stock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+
+  .stock-card:hover {
+    border-color: rgba(59,130,246,0.4);
+  }
+
+  .stock-card.removed {
+    opacity: 0.4;
+    border-style: dashed;
+  }
+
+  .stock-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .stock-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+    flex: 1;
+    padding-right: 8px;
+  }
+
+  .stock-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .badge-etf { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+  .badge-stock { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+  .badge-us { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+
+  .stock-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .meta-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 8px;
+  }
+
+  .meta-item .lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  .meta-item .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .meta-item .val.green { color: var(--up); }
+  .meta-item .val.blue { color: var(--accent); }
+
+  /* Slider Section */
+  .slider-section { margin-bottom: 8px; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .slider-label {
+    font-size: 11px;
+    color: var(--muted);
+    width: 24px;
+    flex-shrink: 0;
+  }
+
+  .slider-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.3);
+    cursor: pointer;
+    transition: box-shadow 0.15s;
+  }
+
+  input[type=range]:active::-webkit-slider-thumb {
+    box-shadow: 0 0 0 6px rgba(59,130,246,0.2);
+  }
+
+  .slider-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    width: 60px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Amount input */
+  .amount-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .amount-input-wrap label {
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .amount-input-wrap input[type=number] {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+
+  .amount-input-wrap input[type=number]::-webkit-inner-spin-button,
+  .amount-input-wrap input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+  }
+
+  .amount-input-wrap input[type=number]:focus {
+    border-color: var(--accent);
+  }
+
+  .amount-unit {
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  /* Weight bar */
+  .weight-bar-wrap {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+
+  .weight-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    background: linear-gradient(90deg, var(--accent), #60a5fa);
+  }
+
+  /* Remove button */
+  .btn-remove {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(239,68,68,0.1);
+    color: #f87171;
+    border: 1px solid rgba(239,68,68,0.25);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-remove:hover { background: rgba(239,68,68,0.2); }
+
+  .btn-restore {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(100,116,139,0.1);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  /* Donut chart */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+
+  .chart-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 16px;
+    text-align: center;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  canvas {
+    display: block;
+    margin: 0 auto;
+  }
+
+  .legend-wrap {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .legend-name {
+    font-size: 11px;
+    color: var(--text);
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .legend-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Add stock section */
+  .add-section {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+
+  .add-section h3 {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: var(--accent);
+  }
+
+  .input-group {
+    margin-bottom: 10px;
+  }
+
+  .input-group label {
+    font-size: 11px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .input-group input, .input-group select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+
+  .input-group input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .input-group input:focus, .input-group select:focus {
+    border-color: var(--accent);
+  }
+
+  .input-group select option {
+    background: var(--surface2);
+  }
+
+  .btn-add {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+
+  .btn-add:hover { background: #2563eb; }
+  .btn-add:active { transform: scale(0.98); }
+
+  /* Total budget */
+  .budget-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+
+  .budget-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .budget-header span {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .budget-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .budget-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .budget-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .budget-min, .budget-max {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+  }
+
+  /* Analysis */
+  .analysis-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+
+  .analysis-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .analysis-title .icon {
+    font-size: 16px;
+  }
+
+  .analysis-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .analysis-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .analysis-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .analysis-text {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #94a3b8;
+  }
+
+  .analysis-text strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Tooltip */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e3a5f;
+    border: 1px solid #2a4a7f;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 100;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 6px 0;
+  }
+
+  /* Pill tabs */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 16px;
+    gap: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📊 포트폴리오 시뮬레이터</h1>
+    <p>보유 종목 기반 비중 조정 도구</p>
+  </div>
+
+  <!-- Budget Card -->
+  <div class="budget-card">
+    <div class="budget-header">
+      <span>💰 총 투자금액</span>
+    </div>
+    <div class="budget-display" id="budgetDisplay">₩53,673,676</div>
+    <div class="budget-sub" id="budgetSub">종목별 비중에 따라 자동 계산됩니다</div>
+    <div class="budget-slider-row">
+      <span class="budget-min">0</span>
+      <input type="range" id="budgetSlider" min="0" max="100000000" step="100000" value="53673676" style="flex:1;">
+      <span class="budget-max">1억</span>
+    </div>
+  </div>
+
+  <!-- Summary Card -->
+  <div class="summary-card">
+    <div class="summary-label">포트폴리오 현황</div>
+    <div class="summary-total" id="totalVal">₩53,673,676</div>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="val" id="sumStocks">8</div>
+        <div class="lbl">보유 종목</div>
+      </div>
+      <div class="summary-item">
+        <div class="val" id="sumETF">—</div>
+        <div class="lbl">ETF 비중</div>
+      </div>
+      <div class="summary-item">
+        <div class="val" id="sumUS">—</div>
+        <div class="lbl">해외 비중</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('stocks')">종목 조정</div>
+    <div class="tab" onclick="switchTab('chart')">비중 차트</div>
+    <div class="tab" onclick="switchTab('analysis')">분석</div>
+  </div>
+
+  <!-- Tab: Stocks -->
+  <div class="tab-content active" id="tab-stocks">
+    <div class="section-title">보유 종목</div>
+    <div id="stockList"></div>
+
+    <!-- Add Stock -->
+    <div class="add-section">
+      <h3>＋ 종목 추가</h3>
+      <div class="input-group">
+        <label>종목명</label>
+        <input type="text" id="addName" placeholder="예: 삼성전자, AAPL, TIGER ...">
+      </div>
+      <div class="input-group">
+        <label>현재가 (원)</label>
+        <input type="number" id="addPrice" placeholder="예: 75000">
+      </div>
+      <div class="input-group">
+        <label>보유 수량</label>
+        <input type="number" id="addQty" placeholder="예: 100">
+      </div>
+      <div class="input-group">
+        <label>구분</label>
+        <select id="addType">
+          <option value="etf">국내 ETF</option>
+          <option value="stock">국내 주식</option>
+          <option value="us">해외 주식/ETF</option>
+        </select>
+      </div>
+      <button class="btn-add" onclick="addStock()">추가하기</button>
+    </div>
+  </div>
+
+  <!-- Tab: Chart -->
+  <div class="tab-content" id="tab-chart">
+    <div class="chart-wrap">
+      <div class="chart-title">비중 분포</div>
+      <canvas id="donutChart" width="220" height="220"></canvas>
+      <div class="legend-wrap" id="chartLegend"></div>
+    </div>
+  </div>
+
+  <!-- Tab: Analysis -->
+  <div class="tab-content" id="tab-analysis">
+    <div class="analysis-card">
+      <div class="analysis-title"><span class="icon">✅</span> 포트폴리오 장점</div>
+      <div class="analysis-item">
+        <span class="analysis-icon">🌍</span>
+        <div class="analysis-text"><strong>글로벌 분산 투자</strong> — 국내 ETF·주식과 미국 주식·ETF를 혼합해 지역 리스크를 분산합니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">💵</span>
+        <div class="analysis-text"><strong>배당 수익 다각화</strong> — TIGER 은행고배당, 미국배당다우존스, 리츠 등으로 월·분기 배당 흐름을 구성했습니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">🛡️</span>
+        <div class="analysis-text"><strong>커버드콜 방어 전략</strong> — KODEX 나스닥100 OTM, TIGER S&P500 커버드콜로 하락장 완충 효과를 기대할 수 있습니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">🚀</span>
+        <div class="analysis-text"><strong>성장 테마 포함</strong> — ACE 우주테크·TSLA로 첨단기술 성장 가능성을 포함합니다.</div>
+      </div>
+    </div>
+
+    <div class="analysis-card">
+      <div class="analysis-title"><span class="icon">⚠️</span> 리스크 포인트</div>
+      <div class="analysis-item">
+        <span class="analysis-icon">🏦</span>
+        <div class="analysis-text"><strong>금융 섹터 집중</strong> — KB금융 + TIGER 은행고배당이 합산 26% 수준으로, 금리·경기 민감도가 높습니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">📉</span>
+        <div class="analysis-text"><strong>커버드콜 수익 상한</strong> — 상승장에서 콜 프리미엄 판매로 인해 초과 수익이 제한될 수 있습니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">💱</span>
+        <div class="analysis-text"><strong>환율 리스크</strong> — 해외 자산(TSLA, ACE 우주테크 등)은 달러 환율 변동에 직접 노출됩니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">🎲</span>
+        <div class="analysis-text"><strong>TSLA 변동성</strong> — 테슬라 단일 종목은 높은 변동성을 가지므로 비중 관리가 중요합니다.</div>
+      </div>
+    </div>
+
+    <div class="analysis-card">
+      <div class="analysis-title"><span class="icon">💡</span> 조정 제안</div>
+      <div class="analysis-item">
+        <span class="analysis-icon">⚖️</span>
+        <div class="analysis-text">리츠(부동산) 비중을 <strong>15~20%</strong>로 유지하면 인플레이션 헤지 효과를 강화할 수 있습니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">📊</span>
+        <div class="analysis-text">성장형(TSLA, 우주테크) 합산 비중은 <strong>10% 이하</strong>로 유지해 포트폴리오 안정성을 높이는 것을 권장합니다.</div>
+      </div>
+      <div class="analysis-item">
+        <span class="analysis-icon">🔄</span>
+        <div class="analysis-text">배당 ETF 비중을 <strong>50% 이상</strong>으로 설정하면 안정적인 현금흐름을 기대할 수 있습니다.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// 초기 데이터 (PDF 기반)
+let stocks = [
+  { id: 1, name: 'TIGER 리츠부동산인프라', price: 4795, qty: 2500, value: 11987500, type: 'etf', active: true },
+  { id: 2, name: 'TIGER 미국배당다우존스', price: 14530, qty: 800, value: 11624000, type: 'etf', active: true },
+  { id: 3, name: 'TIGER 미국S&P500타겟데일리커버드콜', price: 12090, qty: 700, value: 8463000, type: 'etf', active: true },
+  { id: 4, name: 'ACE 미국우주테크액티브', price: 10815, qty: 100, value: 1081500, type: 'us', active: true },
+  { id: 5, name: 'TIGER 은행고배당플러스TOP10', price: 27040, qty: 450, value: 12168000, type: 'etf', active: true },
+  { id: 6, name: 'KODEX 미국나스닥100데일리커버드콜OTM', price: 10005, qty: 500, value: 5002500, type: 'etf', active: true },
+  { id: 7, name: 'KB금융', price: 161200, qty: 10, value: 1620000, type: 'stock', active: true },
+  { id: 8, name: 'TSLA (테슬라)', price: 576225, qty: 3, value: 1728676, type: 'us', active: true },
+];
+
+let nextId = 9;
+let totalBudget = calcTotal();
+
+const COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899','#84cc16','#6366f1'];
+
+function calcTotal() {
+  return stocks.filter(s => s.active).reduce((a, b) => a + b.value, 0);
+}
+
+function formatKRW(n) {
+  if (n >= 100000000) return `₩${(n/100000000).toFixed(2)}억`;
+  if (n >= 10000) return `₩${(n/10000).toFixed(0)}만`;
+  return `₩${Math.round(n).toLocaleString()}`;
+}
+
+function formatFull(n) {
+  return `₩${Math.round(n).toLocaleString()}`;
+}
+
+function getBadge(type) {
+  if (type === 'etf') return '<span class="stock-badge badge-etf">ETF</span>';
+  if (type === 'us') return '<span class="stock-badge badge-us">해외</span>';
+  return '<span class="stock-badge badge-stock">주식</span>';
+}
+
+function renderStocks() {
+  const list = document.getElementById('stockList');
+  const total = calcTotal();
+  list.innerHTML = '';
+
+  stocks.forEach(s => {
+    const pct = total > 0 ? (s.value / total * 100) : 0;
+    const avgPrice = s.qty > 0 ? s.value / s.qty : s.price;
+    const card = document.createElement('div');
+    card.className = `stock-card${s.active ? '' : ' removed'}`;
+    card.innerHTML = `
+      <div class="stock-header">
+        <div class="stock-name">${s.name}</div>
+        ${getBadge(s.type)}
+      </div>
+      <div class="stock-meta">
+        <div class="meta-item">
+          <div class="lbl">평균단가</div>
+          <div class="val blue">₩${Math.round(avgPrice).toLocaleString()}</div>
+        </div>
+        <div class="meta-item">
+          <div class="lbl">보유 수량</div>
+          <div class="val">${s.qty.toLocaleString()}주</div>
+        </div>
+        <div class="meta-item">
+          <div class="lbl">비중</div>
+          <div class="val green">${s.active ? pct.toFixed(1)+'%' : '—'}</div>
+        </div>
+      </div>
+      <div class="slider-section">
+        <div class="slider-row">
+          <span class="slider-label">₩</span>
+          <div class="slider-wrap">
+            <input type="range" 
+              min="0" max="100000000" step="10000"
+              value="${s.value}"
+              ${!s.active ? 'disabled' : ''}
+              oninput="updateStockValue(${s.id}, this.value)"
+            >
+          </div>
+          <span class="slider-val">${formatKRW(s.value)}</span>
+        </div>
+        <div class="amount-input-wrap">
+          <label>직접입력</label>
+          <input type="number" 
+            value="${Math.round(s.value)}" 
+            ${!s.active ? 'disabled' : ''}
+            onchange="updateStockValue(${s.id}, this.value)"
+          >
+          <span class="amount-unit">원</span>
+        </div>
+      </div>
+      <div class="weight-bar-wrap">
+        <div class="weight-bar" style="width:${s.active ? pct : 0}%"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+        ${s.active 
+          ? `<button class="btn-remove" onclick="toggleStock(${s.id})">제외</button>`
+          : `<button class="btn-restore" onclick="toggleStock(${s.id})">복원</button>`
+        }
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function updateStockValue(id, val) {
+  val = Math.max(0, Math.min(100000000, Number(val)));
+  const s = stocks.find(s => s.id === id);
+  if (!s) return;
+  s.value = val;
+  // Update qty approximation
+  if (s.price > 0) s.qty = Math.round(val / s.price);
+  updateAll();
+}
+
+function toggleStock(id) {
+  const s = stocks.find(s => s.id === id);
+  if (s) { s.active = !s.active; updateAll(); }
+}
+
+function updateAll() {
+  const total = calcTotal();
+  document.getElementById('totalVal').textContent = formatFull(total);
+  document.getElementById('budgetDisplay').textContent = formatFull(total);
+  document.getElementById('budgetSlider').value = total;
+
+  // ETF ratio
+  const etfVal = stocks.filter(s => s.active && s.type === 'etf').reduce((a,b) => a+b.value, 0);
+  const usVal = stocks.filter(s => s.active && s.type === 'us').reduce((a,b) => a+b.value, 0);
+  document.getElementById('sumETF').textContent = total > 0 ? (etfVal/total*100).toFixed(0)+'%' : '—';
+  document.getElementById('sumUS').textContent = total > 0 ? (usVal/total*100).toFixed(0)+'%' : '—';
+  document.getElementById('sumStocks').textContent = stocks.filter(s => s.active).length;
+  document.getElementById('budgetSub').textContent = `활성 종목: ${stocks.filter(s=>s.active).length}개`;
+
+  renderStocks();
+  drawChart();
+}
+
+// Budget slider changes all proportionally
+document.getElementById('budgetSlider').addEventListener('input', function() {
+  const newTotal = Number(this.value);
+  const oldTotal = calcTotal();
+  if (oldTotal === 0) return;
+  const ratio = newTotal / oldTotal;
+  stocks.filter(s => s.active).forEach(s => {
+    s.value = Math.round(s.value * ratio);
+    if (s.price > 0) s.qty = Math.round(s.value / s.price);
+  });
+  updateAll();
+});
+
+function drawChart() {
+  const canvas = document.getElementById('donutChart');
+  const ctx = canvas.getContext('2d');
+  const active = stocks.filter(s => s.active);
+  const total = active.reduce((a, b) => a + b.value, 0);
+  if (total === 0) return;
+
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const cx = W/2, cy = H/2, R = 90, r = 52;
+  let startAngle = -Math.PI / 2;
+
+  active.forEach((s, i) => {
+    const pct = s.value / total;
+    const sweep = pct * 2 * Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, startAngle, startAngle + sweep);
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    startAngle += sweep;
+  });
+
+  // Donut hole
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+  ctx.fillStyle = '#111827';
+  ctx.fill();
+
+  // Center text
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 13px JetBrains Mono';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(formatKRW(total), cx, cy);
+
+  // Legend
+  const legend = document.getElementById('chartLegend');
+  legend.innerHTML = '';
+  active.forEach((s, i) => {
+    const pct = (s.value / total * 100).toFixed(1);
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `
+      <div class="legend-dot" style="background:${COLORS[i % COLORS.length]}"></div>
+      <span class="legend-name">${s.name}</span>
+      <span class="legend-pct">${pct}%</span>
+    `;
+    legend.appendChild(item);
+  });
+}
+
+function addStock() {
+  const name = document.getElementById('addName').value.trim();
+  const price = Number(document.getElementById('addPrice').value);
+  const qty = Number(document.getElementById('addQty').value);
+  const type = document.getElementById('addType').value;
+
+  if (!name || price <= 0 || qty <= 0) {
+    showToast('⚠️ 종목명, 현재가, 수량을 모두 입력해주세요');
+    return;
+  }
+
+  stocks.push({
+    id: nextId++,
+    name, price, qty,
+    value: price * qty,
+    type,
+    active: true
+  });
+
+  document.getElementById('addName').value = '';
+  document.getElementById('addPrice').value = '';
+  document.getElementById('addQty').value = '';
+
+  showToast(`✅ ${name} 추가되었습니다`);
+  updateAll();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    const tabs = ['stocks', 'chart', 'analysis'];
+    el.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.tab-content').forEach(el => {
+    el.classList.toggle('active', el.id === 'tab-' + tab);
+  });
+  if (tab === 'chart') drawChart();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Init
+updateAll();
+</script>
+</body>
+</html>
